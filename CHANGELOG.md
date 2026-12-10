@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.1
+
+### Patch Changes
+
+- ac940e0: Fix a crash when confirming `/supabase` in OpenCode V2. The browser authorization dialog now renders with the active theme and shows the manual URL and Dismiss action.
+
 ## 0.6.0
 
 ### Minor Changes
