@@ -14,14 +14,14 @@ function PendingDialog(props: { ctx: Context; url: string; onDismiss: () => void
   onCleanup(() => clearInterval(timer));
   return (
     <box paddingLeft={2} paddingRight={2} paddingBottom={1} gap={1}>
-      <text fg={props.ctx.theme.text} attributes={TextAttributes.BOLD}>Connect to Supabase</text>
-      <text fg={props.ctx.theme.textMuted}>{frames[frame()]} Waiting for browser authorization...</text>
-      <text fg={props.ctx.theme.text}>Complete authorization in your browser.</text>
-      <text fg={props.ctx.theme.textMuted}>If the browser did not open, visit:</text>
-      <text fg={props.ctx.theme.text}>{props.url}</text>
-      <text fg={props.ctx.theme.textMuted}>You can dismiss this dialog; browser approval completes authorization.</text>
+      <text fg={props.ctx.theme.text.base} attributes={TextAttributes.BOLD}>Connect to Supabase</text>
+      <text fg={props.ctx.theme.text.muted}>{frames[frame()]} Waiting for browser authorization...</text>
+      <text fg={props.ctx.theme.text.base}>Complete authorization in your browser.</text>
+      <text fg={props.ctx.theme.text.muted}>If the browser did not open, visit:</text>
+      <text fg={props.ctx.theme.text.base}>{props.url}</text>
+      <text fg={props.ctx.theme.text.muted}>You can dismiss this dialog; browser approval completes authorization.</text>
       <box alignSelf="flex-end" onMouseUp={props.onDismiss}>
-        <text fg={props.ctx.theme.primary}>Dismiss</text>
+        <text fg={props.ctx.theme.text.action.primary.base}>Dismiss</text>
       </box>
     </box>
   );

@@ -1,13 +1,20 @@
 import { describe, expect, mock, test } from "bun:test";
 import type { Context } from "@opencode/plugin/tui/plugin";
+import { RGBA } from "@opentui/core";
+import { createTestRenderer } from "@opentui/core/testing";
+import { type JSX, render } from "@opentui/solid";
 import { ONBOARDING_MESSAGE } from "../src/tui/dialog.tsx";
 import { setupV2Tui } from "../src/tui/v2.tsx";
+
+const base = RGBA.fromHex("#e0e8f0");
+const muted = RGBA.fromHex("#87919b");
+const action = RGBA.fromHex("#42ca91");
 
 function fixture(accounts: { type: string; id: string; label: string }[] = []) {
   let command: { run: () => Promise<void> } | undefined;
   const select = mock(async (_input: unknown) => "continue");
   const confirm = mock(async (_input: unknown) => true);
-  const show = mock((_render: unknown, _close: unknown) => undefined);
+  const show = mock((_render: () => JSX.Element, _close?: () => void) => undefined);
   const attempt = { attemptID: "attempt-A", url: "https://example.com/oauth", time: { expires: Date.now() + 300000 } };
   const connect = mock(async (_input: unknown) => ({ data: attempt }));
   const cancel = mock(async (_input: unknown) => undefined);
@@ -20,6 +27,7 @@ function fixture(accounts: { type: string; id: string; label: string }[] = []) {
   const toast = mock(() => undefined);
   const ctx = {
     location: { directory: "/project-A" },
+    theme: { text: { base, muted, action: { primary: { base: action } } } },
     keymap: { layer: (f: () => { mode: string; commands: typeof command[] }) => {
       const layer = f();
       expect(layer.mode).toBe("global");
@@ -39,6 +47,34 @@ function fixture(accounts: { type: string; id: string; label: string }[] = []) {
 }
 
 describe("V2 /supabase", () => {
+  test("renders the pending OAuth dialog with V2 theme colors", async () => {
+    const f = fixture();
+    await f.command.run();
+    const renderDialog = f.show.mock.calls[0]?.[0];
+    if (!renderDialog) throw new Error("Missing pending dialog after confirmation");
+
+    const tui = await createTestRenderer({ width: 100, height: 20 });
+    try {
+      await render(renderDialog, tui.renderer);
+      await tui.renderOnce();
+      const spans = tui.captureSpans().lines.flatMap((line) => line.spans);
+      for (const [label, color] of [
+        ["Connect to Supabase", base],
+        ["Waiting for browser authorization...", muted],
+        ["Complete authorization in your browser.", base],
+        ["If the browser did not open, visit:", muted],
+        ["https://example.com/oauth", base],
+        ["You can dismiss this dialog; browser approval completes authorization.", muted],
+        ["Dismiss", action],
+      ] as const) {
+        expect(spans.find((span) => span.text.includes(label))?.fg.toInts(), label).toEqual(color.toInts());
+      }
+    } finally {
+      tui.renderer.destroy();
+      await f.dispose();
+    }
+  });
+
   test("starts OAuth in the captured Location and onboards only after completion", async () => {
     const f = fixture();
     await f.command.run();
